@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Staging environment: namespaces, cluster CRs, base apps/state/ingress.
+# Traefik and cloudflared Helm are installed by parity-infra (see base/infra/*/values.yaml).
+
+resources:
+  - namespaces.yaml
+  - ../../../cluster
+  - ../../../base
+
+images:
+  - name: parity-identity
+    newName: registry.digitalocean.com/parity-staging/parity-identity
+    newTag: staging
+  - name: parity-profiles
+    newName: registry.digitalocean.com/parity-staging/parity-profiles
+    newTag: staging
+  - name: parity-matching
+    newName: registry.digitalocean.com/parity-staging/parity-matching
+    newTag: staging
+  - name: parity-calls
+    newName: registry.digitalocean.com/parity-staging/parity-calls
+    newTag: staging
+  - name: parity-chat
+    newName: registry.digitalocean.com/parity-staging/parity-chat
+    newTag: staging
+  - name: parity-moderation
+    newName: registry.digitalocean.com/parity-staging/parity-moderation
+    newTag: staging
+  - name: parity-presence
+    newName: registry.digitalocean.com/parity-staging/parity-presence
+    newTag: staging
+  - name: parity-gateway
+    newName: registry.digitalocean.com/parity-staging/parity-gateway
+    newTag: staging
+  - name: parity-web
+    newName: registry.digitalocean.com/parity-staging/parity-web
+    newTag: staging
+
+patches:
+  - path: patches/ingress-host.yaml
+    target:
+      kind: IngressRoute
+      name: parity
+  - path: patches/cluster-issuer-email.yaml
+    target:
+      kind: ClusterIssuer
+      name: letsencrypt

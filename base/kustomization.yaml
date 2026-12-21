@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Namespaced bases. Cluster-scoped objects live in ../../cluster.
+# Helm add-ons: operators in parity-infra; Traefik/cloudflared defined in base/infra.
+resources:
+  - secrets
+  - state/postgres
+  - state/valkey
+  - state/coturn
+  - apps
+  - apps/web
+  - ingress
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: parity
+    includeSelectors: false
