@@ -1,0 +1,18 @@
+# Staging cloudflared. Token is injected by Terraform helm_release from
+# cloud remote state — never commit a real token.
+replicaCount: 1
+
+image:
+  repository: cloudflare/cloudflared
+  pullPolicy: IfNotPresent
+  tag: "2026.12.2"
+
+cloudflare:
+  tunnel_token: "placeholder-replace-me"
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    memory: 96Mi

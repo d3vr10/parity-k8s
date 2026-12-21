@@ -1,0 +1,63 @@
+# Staging Traefik. Installed by parity-infra helm_release (same values).
+# Public TLS is Cloudflare; this ClusterIP origin uses Traefik's default cert.
+deployment:
+  replicas: 1
+  kind: Deployment
+
+service:
+  type: ClusterIP
+
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+
+providers:
+  kubernetesCRD:
+    enabled: true
+    allowCrossNamespace: true
+    allowExternalNameServices: false
+  kubernetesIngress:
+    enabled: false
+
+ports:
+  web:
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    http:
+      tls:
+        enabled: true
+    transport:
+      respondingTimeouts:
+        readTimeout: 3600
+        writeTimeout: 3600
+        idleTimeout: 3600
+
+logs:
+  general:
+    level: INFO
+  access:
+    enabled: false
+
+metrics:
+  prometheus:
+    service:
+      enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 90Mi
+  limits:
+    memory: 180Mi
+
+autoscaling:
+  enabled: false
+
+ingressRoute:
+  dashboard:
+    enabled: false
