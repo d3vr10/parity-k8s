@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: moderation
+  labels:
+    app: moderation
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: moderation
+  template:
+    metadata:
+      labels:
+        app: moderation
+    spec:
+      securityContext:
+        fsGroup: 65532
+        runAsNonRoot: true
+      containers:
+      - name: moderation
+        image: parity-moderation
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+        - name: grpc
+          containerPort: 50054
+        env:
+        - name: PARITY_CONFIG
+          value: /config/config.yaml
+        - name: PARITY_SERVICE_NAME
+          value: moderation
+        - name: PARITY_SERVICE_PRIVATE_KEY
+          value: /keys/tls.key
+        - name: PARITY_SERVICE_REGISTRY
+          value: /keys/registry.yaml
+        - name: PARITY_GRPC_ALLOWLIST
+          value: /keys/allowlist.yaml
+        - name: PARITY_HTTP_ADDR
+          value: ":8080"
+        - name: PARITY_GRPC_ADDR
+          value: ":50054"
+        - name: PARITY_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-moderation
+              key: url
+        volumeMounts:
+        - name: config
+          mountPath: /config/config.yaml
+          subPath: config.yaml
+        - name: keys
+          mountPath: /keys
+          readOnly: true
+        resources:
+          requests:
+            cpu: 25m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 20
+      volumes:
+      - name: config
+        configMap:
+          name: moderation-config
+      - name: keys
+        secret:
+          secretName: moderation-keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: moderation
+spec:
+  selector:
+    app: moderation
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+  - name: grpc
+    port: 50054
+    targetPort: grpc

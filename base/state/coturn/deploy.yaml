@@ -1,0 +1,71 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: turn-auth
+  namespace: coturn
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target: { name: turn-auth }
+  data:
+    - secretKey: secret
+      remoteRef: { key: secret/coturn/staging/auth, property: secret }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coturn
+  namespace: coturn
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: coturn }
+  template:
+    metadata:
+      labels: { app: coturn }
+    spec:
+      containers:
+        - name: coturn
+          image: coturn/coturn:4.6.3
+          args:
+            - -n
+            - --log-file=stdout
+            - --realm=parity
+            - --use-auth-secret
+            - --static-auth-secret=$(TURN_SECRET)
+            - --listening-port=3478
+            - --min-port=49160
+            - --max-port=49200
+            - --no-multicast-peers
+            - --no-cli
+            - --fingerprint
+            - --no-tls
+            - --no-dtls
+          env:
+            - name: TURN_SECRET
+              valueFrom:
+                secretKeyRef: { name: turn-auth, key: secret }
+          ports:
+            - containerPort: 3478
+              protocol: UDP
+            - containerPort: 3478
+              protocol: TCP
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 96Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: coturn
+  namespace: coturn
+spec:
+  type: LoadBalancer
+  selector: { app: coturn }
+  ports:
+    - name: turn-udp
+      port: 3478
+      protocol: UDP
+    - name: turn-tcp
+      port: 3478
+      protocol: TCP

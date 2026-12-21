@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profiles
+  labels:
+    app: profiles
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: profiles
+  template:
+    metadata:
+      labels:
+        app: profiles
+    spec:
+      securityContext:
+        fsGroup: 65532
+        runAsNonRoot: true
+      containers:
+      - name: profiles
+        image: parity-profiles
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+        - name: grpc
+          containerPort: 50055
+        env:
+        - name: PARITY_CONFIG
+          value: /config/config.yaml
+        - name: PARITY_SERVICE_NAME
+          value: profiles
+        - name: PARITY_SERVICE_PRIVATE_KEY
+          value: /keys/tls.key
+        - name: PARITY_SERVICE_REGISTRY
+          value: /keys/registry.yaml
+        - name: PARITY_GRPC_ALLOWLIST
+          value: /keys/allowlist.yaml
+        - name: PARITY_HTTP_ADDR
+          value: ":8080"
+        - name: PARITY_GRPC_ADDR
+          value: ":50055"
+        - name: PARITY_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-profiles
+              key: url
+        - name: PARITY_PROFILES_S3_ENDPOINT
+          valueFrom:
+            secretKeyRef:
+              name: profiles-s3
+              key: endpoint
+        - name: PARITY_PROFILES_S3_BUCKET
+          valueFrom:
+            secretKeyRef:
+              name: profiles-s3
+              key: bucket
+        - name: PARITY_PROFILES_S3_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: profiles-s3
+              key: access_key
+        - name: PARITY_PROFILES_S3_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: profiles-s3
+              key: secret_key
+        - name: PARITY_PROFILES_S3_USE_SSL
+          value: "1"
+        - name: PARITY_PROFILES_S3_REGION
+          value: nyc3
+        volumeMounts:
+        - name: config
+          mountPath: /config/config.yaml
+          subPath: config.yaml
+        - name: keys
+          mountPath: /keys
+          readOnly: true
+        resources:
+          requests:
+            cpu: 25m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 20
+      volumes:
+      - name: config
+        configMap:
+          name: profiles-config
+      - name: keys
+        secret:
+          secretName: profiles-keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profiles
+spec:
+  selector:
+    app: profiles
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+  - name: grpc
+    port: 50055
+    targetPort: grpc

@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: matching
+  labels:
+    app: matching
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: matching
+  template:
+    metadata:
+      labels:
+        app: matching
+    spec:
+      securityContext:
+        fsGroup: 65532
+        runAsNonRoot: true
+      containers:
+      - name: matching
+        image: parity-matching
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+        - name: grpc
+          containerPort: 50051
+        env:
+        - name: PARITY_CONFIG
+          value: /config/config.yaml
+        - name: PARITY_SERVICE_NAME
+          value: matching
+        - name: PARITY_SERVICE_PRIVATE_KEY
+          value: /keys/tls.key
+        - name: PARITY_SERVICE_REGISTRY
+          value: /keys/registry.yaml
+        - name: PARITY_GRPC_ALLOWLIST
+          value: /keys/allowlist.yaml
+        - name: PARITY_HTTP_ADDR
+          value: ":8080"
+        - name: PARITY_GRPC_ADDR
+          value: ":50051"
+        - name: PARITY_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-matching
+              key: url
+        - name: VALKEY_ADDR
+          value: valkey.valkey.svc.cluster.local:6379
+        - name: VALKEY_USERNAME
+          value: presence
+        - name: VALKEY_PRESENCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: valkey-acl
+              key: presence_password
+        volumeMounts:
+        - name: config
+          mountPath: /config/config.yaml
+          subPath: config.yaml
+        - name: keys
+          mountPath: /keys
+          readOnly: true
+        resources:
+          requests:
+            cpu: 25m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 20
+      volumes:
+      - name: config
+        configMap:
+          name: matching-config
+      - name: keys
+        secret:
+          secretName: matching-keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: matching
+spec:
+  selector:
+    app: matching
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+  - name: grpc
+    port: 50051
+    targetPort: grpc

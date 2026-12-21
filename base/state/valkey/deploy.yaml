@@ -1,0 +1,81 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: valkey-acl
+  namespace: valkey
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target: { name: valkey-acl }
+  data:
+    - secretKey: presence_password
+      remoteRef: { key: secret/valkey/staging/acl, property: presence_password }
+    - secretKey: calls_password
+      remoteRef: { key: secret/valkey/staging/acl, property: calls_password }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: valkey-acl-template
+  namespace: valkey
+data:
+  users.acl.template: |
+    user default off
+    user presence on >__PARITY_VALKEY_PASS__ ~presence:* &* +get +set +del +expire +ttl +mget +exists +scan +ping +info +publish +subscribe -flushall -flushdb -config -keys
+    user calls on >__PARITY_VALKEY_CALLS_PASS__ ~calls:* &* +get +set +setnx +del +expire +ttl +mget +exists +hget +hset +hgetall +zadd +zrem +zrangebyscore +ping +script +evalsha -flushall -flushdb -config -keys
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valkey
+  namespace: valkey
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: valkey }
+  template:
+    metadata:
+      labels: { app: valkey }
+    spec:
+      containers:
+        - name: valkey
+          image: valkey/valkey:9.1-alpine
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              esc=$(printf '%s' "$VALKEY_PRESENCE_PASSWORD" | sed -e 's/[\\&|]/\\&/g')
+              esc_calls=$(printf '%s' "$VALKEY_CALLS_PASSWORD" | sed -e 's/[\\&|]/\\&/g')
+              sed -e "s|__PARITY_VALKEY_PASS__|$esc|g" -e "s|__PARITY_VALKEY_CALLS_PASS__|$esc_calls|g" /etc/valkey/users.acl.template > /tmp/users.acl
+              exec valkey-server --protected-mode yes --save "" --appendonly no --maxmemory 64mb --maxmemory-policy volatile-ttl --aclfile /tmp/users.acl
+          env:
+            - name: VALKEY_PRESENCE_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: valkey-acl, key: presence_password }
+            - name: VALKEY_CALLS_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: valkey-acl, key: calls_password }
+          ports:
+            - containerPort: 6379
+          volumeMounts:
+            - name: acl
+              mountPath: /etc/valkey/users.acl.template
+              subPath: users.acl.template
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 96Mi }
+      volumes:
+        - name: acl
+          configMap:
+            name: valkey-acl-template
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: valkey
+  namespace: valkey
+spec:
+  selector: { app: valkey }
+  ports:
+    - port: 6379
+      targetPort: 6379

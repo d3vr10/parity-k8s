@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: calls
+  labels:
+    app: calls
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: calls
+  template:
+    metadata:
+      labels:
+        app: calls
+    spec:
+      securityContext:
+        fsGroup: 65532
+        runAsNonRoot: true
+      containers:
+      - name: calls
+        image: parity-calls
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+        - name: grpc
+          containerPort: 50053
+        env:
+        - name: PARITY_CONFIG
+          value: /config/config.yaml
+        - name: PARITY_SERVICE_NAME
+          value: calls
+        - name: PARITY_SERVICE_PRIVATE_KEY
+          value: /keys/tls.key
+        - name: PARITY_SERVICE_REGISTRY
+          value: /keys/registry.yaml
+        - name: PARITY_GRPC_ALLOWLIST
+          value: /keys/allowlist.yaml
+        - name: PARITY_HTTP_ADDR
+          value: ":8080"
+        - name: PARITY_GRPC_ADDR
+          value: ":50053"
+        - name: PARITY_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-calls
+              key: url
+        - name: VALKEY_ADDR
+          value: valkey.valkey.svc.cluster.local:6379
+        - name: VALKEY_CALLS_USERNAME
+          value: calls
+        - name: VALKEY_CALLS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: valkey-acl
+              key: calls_password
+        - name: PARITY_TURN_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: turn-auth
+              key: secret
+        - name: PARITY_TURN_URLS
+          value: turn:coturn.coturn.svc.cluster.local:3478
+        volumeMounts:
+        - name: config
+          mountPath: /config/config.yaml
+          subPath: config.yaml
+        - name: keys
+          mountPath: /keys
+          readOnly: true
+        resources:
+          requests:
+            cpu: 25m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 20
+      volumes:
+      - name: config
+        configMap:
+          name: calls-config
+      - name: keys
+        secret:
+          secretName: calls-keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: calls
+spec:
+  selector:
+    app: calls
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+  - name: grpc
+    port: 50053
+    targetPort: grpc

@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels:
+    app: gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      securityContext:
+        fsGroup: 65532
+        runAsNonRoot: true
+      containers:
+      - name: gateway
+        image: parity-gateway
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+        env:
+        - name: PARITY_CONFIG
+          value: /config/config.yaml
+        - name: PARITY_SERVICE_NAME
+          value: gateway
+        - name: PARITY_SERVICE_PRIVATE_KEY
+          value: /keys/tls.key
+        - name: PARITY_SERVICE_REGISTRY
+          value: /keys/registry.yaml
+        - name: PARITY_GRPC_ALLOWLIST
+          value: /keys/allowlist.yaml
+        - name: PARITY_HTTP_ADDR
+          value: ":8080"
+        - name: VALKEY_ADDR
+          value: valkey.valkey.svc.cluster.local:6379
+        - name: VALKEY_USERNAME
+          value: presence
+        - name: VALKEY_PRESENCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: valkey-acl
+              key: presence_password
+        - name: PARITY_TELEMETRY_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: telemetry
+              key: jwt_secret
+        volumeMounts:
+        - name: config
+          mountPath: /config/config.yaml
+          subPath: config.yaml
+        - name: keys
+          mountPath: /keys
+          readOnly: true
+        resources:
+          requests:
+            cpu: 25m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 20
+      volumes:
+      - name: config
+        configMap:
+          name: gateway-config
+      - name: keys
+        secret:
+          secretName: gateway-keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  selector:
+    app: gateway
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http

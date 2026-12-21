@@ -1,0 +1,10 @@
+namespace: parity
+resources:
+  - identity
+  - profiles
+  - matching
+  - calls
+  - chat
+  - moderation
+  - presence
+  - gateway

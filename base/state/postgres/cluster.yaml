@@ -1,0 +1,313 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pg-superuser
+  namespace: postgres
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target:
+    name: pg-superuser
+    template:
+      engineVersion: v2
+      data:
+        username: "{{ .username }}"
+        password: "{{ .password }}"
+  data:
+    - secretKey: username
+      remoteRef: { key: secret/postgres/staging/superuser, property: username }
+    - secretKey: password
+      remoteRef: { key: secret/postgres/staging/superuser, property: password }
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pg-identity
+  namespace: postgres
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target:
+    name: pg-identity
+    template:
+      engineVersion: v2
+      type: kubernetes.io/basic-auth
+      data:
+        username: "{{ .username }}"
+        password: "{{ .password }}"
+  data:
+    - secretKey: username
+      remoteRef: { key: secret/postgres/staging/identity, property: username }
+    - secretKey: password
+      remoteRef: { key: secret/postgres/staging/identity, property: password }
+    - secretKey: database
+      remoteRef: { key: secret/postgres/staging/identity, property: database }
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pg-profiles
+  namespace: postgres
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target:
+    name: pg-profiles
+    template:
+      engineVersion: v2
+      type: kubernetes.io/basic-auth
+      data:
+        username: "{{ .username }}"
+        password: "{{ .password }}"
+  data:
+    - secretKey: username
+      remoteRef: { key: secret/postgres/staging/profiles, property: username }
+    - secretKey: password
+      remoteRef: { key: secret/postgres/staging/profiles, property: password }
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pg-matching
+  namespace: postgres
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target:
+    name: pg-matching
+    template:
+      engineVersion: v2
+      type: kubernetes.io/basic-auth
+      data:
+        username: "{{ .username }}"
+        password: "{{ .password }}"
+  data:
+    - secretKey: username
+      remoteRef: { key: secret/postgres/staging/matching, property: username }
+    - secretKey: password
+      remoteRef: { key: secret/postgres/staging/matching, property: password }
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pg-calls
+  namespace: postgres
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target:
+    name: pg-calls
+    template:
+      engineVersion: v2
+      type: kubernetes.io/basic-auth
+      data:
+        username: "{{ .username }}"
+        password: "{{ .password }}"
+  data:
+    - secretKey: username
+      remoteRef: { key: secret/postgres/staging/calls, property: username }
+    - secretKey: password
+      remoteRef: { key: secret/postgres/staging/calls, property: password }
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pg-chat
+  namespace: postgres
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target:
+    name: pg-chat
+    template:
+      engineVersion: v2
+      type: kubernetes.io/basic-auth
+      data:
+        username: "{{ .username }}"
+        password: "{{ .password }}"
+  data:
+    - secretKey: username
+      remoteRef: { key: secret/postgres/staging/chat, property: username }
+    - secretKey: password
+      remoteRef: { key: secret/postgres/staging/chat, property: password }
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pg-moderation
+  namespace: postgres
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target:
+    name: pg-moderation
+    template:
+      engineVersion: v2
+      type: kubernetes.io/basic-auth
+      data:
+        username: "{{ .username }}"
+        password: "{{ .password }}"
+  data:
+    - secretKey: username
+      remoteRef: { key: secret/postgres/staging/moderation, property: username }
+    - secretKey: password
+      remoteRef: { key: secret/postgres/staging/moderation, property: password }
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pg-presence
+  namespace: postgres
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { name: vault, kind: ClusterSecretStore }
+  target:
+    name: pg-presence
+    template:
+      engineVersion: v2
+      type: kubernetes.io/basic-auth
+      data:
+        username: "{{ .username }}"
+        password: "{{ .password }}"
+  data:
+    - secretKey: username
+      remoteRef: { key: secret/postgres/staging/presence, property: username }
+    - secretKey: password
+      remoteRef: { key: secret/postgres/staging/presence, property: password }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: parity-pg
+  namespace: postgres
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.6
+  enableSuperuserAccess: true
+  superuserSecret:
+    name: pg-superuser
+  storage:
+    size: 8Gi
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 100m
+    limits:
+      memory: 768Mi
+  postgresql:
+    parameters:
+      max_connections: "80"
+      shared_buffers: "128MB"
+  bootstrap:
+    initdb:
+      database: parity
+      owner: parity
+      secret:
+        name: pg-superuser
+  managed:
+    roles:
+      - name: identity
+        ensure: present
+        login: true
+        passwordSecret: { name: pg-identity }
+      - name: profiles
+        ensure: present
+        login: true
+        passwordSecret: { name: pg-profiles }
+      - name: matching
+        ensure: present
+        login: true
+        passwordSecret: { name: pg-matching }
+      - name: calls
+        ensure: present
+        login: true
+        passwordSecret: { name: pg-calls }
+      - name: chat
+        ensure: present
+        login: true
+        passwordSecret: { name: pg-chat }
+      - name: moderation
+        ensure: present
+        login: true
+        passwordSecret: { name: pg-moderation }
+      - name: presence
+        ensure: present
+        login: true
+        passwordSecret: { name: pg-presence }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: identity-db
+  namespace: postgres
+spec:
+  name: identity_db
+  owner: identity
+  cluster:
+    name: parity-pg
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: profiles-db
+  namespace: postgres
+spec:
+  name: profiles_db
+  owner: profiles
+  cluster:
+    name: parity-pg
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: matching-db
+  namespace: postgres
+spec:
+  name: matching_db
+  owner: matching
+  cluster:
+    name: parity-pg
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: calls-db
+  namespace: postgres
+spec:
+  name: calls_db
+  owner: calls
+  cluster:
+    name: parity-pg
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: chat-db
+  namespace: postgres
+spec:
+  name: chat_db
+  owner: chat
+  cluster:
+    name: parity-pg
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: moderation-db
+  namespace: postgres
+spec:
+  name: moderation_db
+  owner: moderation
+  cluster:
+    name: parity-pg
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: presence-db
+  namespace: postgres
+spec:
+  name: presence_db
+  owner: presence
+  cluster:
+    name: parity-pg
