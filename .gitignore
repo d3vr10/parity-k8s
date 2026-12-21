@@ -1,0 +1,11 @@
+charts/
+kustomize-build/
+*.rendered.yml
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Terraform-written working-copy glue (never commit tokens)
+**/generated/
+base/infra/cloudflared/generated-token.yaml
