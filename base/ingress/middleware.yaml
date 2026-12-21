@@ -1,0 +1,12 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: websocket-headers
+  namespace: parity
+spec:
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Proto: https
+    stsSeconds: 31536000
+    stsIncludeSubdomains: true
+    forceSTSHeader: true
