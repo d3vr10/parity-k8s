@@ -1,3 +1,4 @@
+namespace: parity
 resources:
   - middleware.yaml
   - ingressroute.yaml

@@ -8,7 +8,8 @@ image:
   tag: "2026.12.2"
 
 cloudflare:
-  tunnel_token: "placeholder-replace-me"
+  # Injected by Terraform helm_release from cloud remote state.
+  tunnel_token: ""
 
 resources:
   requests:

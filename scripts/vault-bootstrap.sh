@@ -10,9 +10,8 @@ set -euo pipefail
 : "${SPACES_ENDPOINT:?}"
 : "${SPACES_ACCESS_ID:?}"
 : "${SPACES_SECRET_KEY:?}"
-: "${ALLOWLIST_PATH:=deploy/compose/service-keys/allowlist.yaml}"
-
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+: "${ALLOWLIST_PATH:=${ROOT}/bootstrap/allowlist.yaml}"
 if [[ "$ALLOWLIST_PATH" != /* ]]; then
   ALLOWLIST_PATH="${ROOT}/${ALLOWLIST_PATH}"
 fi

@@ -1,0 +1,196 @@
+identity:
+  /parity.identity.v1.IdentityService/Ping:
+    - gateway
+    - matching
+  /parity.identity.v1.IdentityService/IsAgeVerified:
+    - gateway
+    - matching
+    - moderation
+  /parity.identity.v1.IdentityService/ValidateAccessToken:
+    - gateway
+  /parity.identity.v1.IdentityService/RedeemWSTicket:
+    - gateway
+  /parity.identity.v1.IdentityService/AdminCreateInvite:
+    - parityctl
+moderation:
+  /parity.moderation.v1.ModerationService/PairAllowed:
+    - matching
+    - calls
+    - chat
+  /parity.moderation.v1.ModerationService/Ping:
+    - matching
+    - calls
+  /parity.moderation.v1.ModerationService/CreateBlock:
+    - calls
+    - gateway
+  /parity.moderation.v1.ModerationService/CreateReport:
+    - calls
+    - matching
+    - gateway
+calls:
+  /parity.calls.v1.CallsService/Ping:
+    - gateway
+    - matching
+  /parity.calls.v1.CallsService/GetTurnCredentials:
+    - gateway
+  /parity.calls.v1.CallsService/SignalStream:
+    - gateway
+  /parity.calls.v1.CallsService/StartCall:
+    - matching
+    - gateway
+  /parity.calls.v1.CallsService/ReportConnected:
+    - gateway
+  /parity.calls.v1.CallsService/EndCall:
+    - gateway
+  /parity.calls.v1.CallsService/SubmitDecision:
+    - gateway
+  /parity.calls.v1.CallsService/SetEarlyLike:
+    - gateway
+  /parity.calls.v1.CallsService/GetMyEarlyLike:
+    - gateway
+  /parity.calls.v1.CallsService/GetCallState:
+    - gateway
+  /parity.calls.v1.CallsService/MintResumeToken:
+    - gateway
+  /parity.calls.v1.CallsService/RedeemResumeToken:
+    - gateway
+  /parity.calls.v1.CallsService/ProposeEscalation:
+    - gateway
+  /parity.calls.v1.CallsService/RespondEscalation:
+    - gateway
+  /parity.calls.v1.CallsService/CancelEscalation:
+    - gateway
+  /parity.calls.v1.CallsService/LowerMediaLevel:
+    - gateway
+  /parity.calls.v1.CallsService/GetMediaState:
+    - gateway
+  /parity.calls.v1.CallsService/HasActiveCall:
+    - profiles
+chat:
+  /parity.chat.v1.ChatService/Ping:
+    - gateway
+    - calls
+  /parity.chat.v1.ChatService/EnsureThreadFromMutualLike:
+    - calls
+  /parity.chat.v1.ChatService/ListThreads:
+    - gateway
+  /parity.chat.v1.ChatService/ListContacts:
+    - gateway
+  /parity.chat.v1.ChatService/SendMessage:
+    - gateway
+  /parity.chat.v1.ChatService/ListMessages:
+    - gateway
+  /parity.chat.v1.ChatService/AckThreadReceipts:
+    - gateway
+  /parity.chat.v1.ChatService/UpdateConversationUserState:
+    - gateway
+  /parity.chat.v1.ChatService/OpenConversation:
+    - gateway
+  /parity.chat.v1.ChatService/RemoveContact:
+    - gateway
+  /parity.chat.v1.ChatService/AreContacts:
+    - presence
+    - profiles
+  /parity.chat.v1.ChatService/CreateOrResetInvite:
+    - gateway
+  /parity.chat.v1.ChatService/PreviewInvite:
+    - gateway
+  /parity.chat.v1.ChatService/RedeemInvite:
+    - gateway
+  /parity.chat.v1.ChatService/AuthorizeSignupFromInvite:
+    - identity
+matching:
+  /parity.matching.v1.MatchingService/Ping:
+    - moderation
+  /parity.matching.v1.MatchingService/JoinQueue:
+    - gateway
+  /parity.matching.v1.MatchingService/LeaveQueue:
+    - gateway
+  /parity.matching.v1.MatchingService/WidenQueueSearch:
+    - gateway
+  /parity.matching.v1.MatchingService/GetQueueStatus:
+    - gateway
+  /parity.matching.v1.MatchingService/QueueHeartbeat:
+    - gateway
+  /parity.matching.v1.MatchingService/GetAcceptCard:
+    - gateway
+  /parity.matching.v1.MatchingService/AcceptProposal:
+    - gateway
+  /parity.matching.v1.MatchingService/DeclineProposal:
+    - gateway
+  /parity.matching.v1.MatchingService/UserInQueue:
+    - profiles
+  /parity.matching.v1.MatchingService/AdminClearPenalties:
+    - parityctl
+  /parity.matching.v1.MatchingService/AdminClearSuppressions:
+    - parityctl
+  /parity.matching.v1.MatchingService/AdminListQueue:
+    - parityctl
+  /parity.matching.v1.MatchingService/NotifyActiveContact:
+    - chat
+  /parity.matching.v1.MatchingService/NotifyContactRemoved:
+    - chat
+  /parity.matching.v1.MatchingService/AdminReplaceActiveContactBlocks:
+    - parityctl
+profiles:
+  /parity.profiles.v1.ProfilesService/Ping:
+    - matching
+  /parity.profiles.v1.ProfilesService/GetQueueProfile:
+    - matching
+  /parity.profiles.v1.ProfilesService/GetProfile:
+    - gateway
+    - chat
+  /parity.profiles.v1.ProfilesService/UpsertProfile:
+    - matching
+    - gateway
+  /parity.profiles.v1.ProfilesService/ReserveUsername:
+    - identity
+  /parity.profiles.v1.ProfilesService/ConfirmUsername:
+    - identity
+  /parity.profiles.v1.ProfilesService/CheckUsernameAvailability:
+    - identity
+    - gateway
+  /parity.profiles.v1.ProfilesService/UpdateSocialProfile:
+    - gateway
+  /parity.profiles.v1.ProfilesService/BatchResolveDisplayLabels:
+    - gateway
+  /parity.profiles.v1.ProfilesService/GetPreferences:
+    - gateway
+  /parity.profiles.v1.ProfilesService/UpdatePreferences:
+    - gateway
+  /parity.profiles.v1.ProfilesService/GetPreferencesCatalog:
+    - gateway
+  /parity.profiles.v1.ProfilesService/PutAvatar:
+    - gateway
+  /parity.profiles.v1.ProfilesService/DeleteAvatar:
+    - gateway
+  /parity.profiles.v1.ProfilesService/GetAvatar:
+    - gateway
+  /parity.profiles.v1.ProfilesService/GetPrivacySettings:
+    - gateway
+  /parity.profiles.v1.ProfilesService/UpdatePrivacySettings:
+    - gateway
+  /parity.profiles.v1.ProfilesService/EvaluatePrivacy:
+    - gateway
+    - presence
+presence:
+  /parity.presence.v1.PresenceService/Ping:
+    - gateway
+    - calls
+    - identity
+  /parity.presence.v1.PresenceService/Connected:
+    - gateway
+  /parity.presence.v1.PresenceService/Heartbeat:
+    - gateway
+  /parity.presence.v1.PresenceService/Disconnected:
+    - gateway
+  /parity.presence.v1.PresenceService/SetInCall:
+    - calls
+  /parity.presence.v1.PresenceService/GetSettings:
+    - gateway
+  /parity.presence.v1.PresenceService/UpdateSettings:
+    - gateway
+  /parity.presence.v1.PresenceService/GetStatuses:
+    - gateway
+  /parity.presence.v1.PresenceService/DeleteAccountData:
+    - identity
